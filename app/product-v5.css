@@ -16,3 +16,10 @@ html[data-mode=dark] .app-shell{--attention:#ffc878;--attention-soft:#382c1d;--a
 .library-heading>p{margin:0;max-width:730px}.library-heading{padding:0 0 4px}.result-feedback{display:block;max-width:360px;font-size:14px;line-height:1.5;white-space:normal;margin-top:7px;color:var(--muted)}
 
 .additional-exercises{margin-top:24px}.additional-exercises>summary{cursor:pointer;font-size:16px;font-weight:750;padding:4px 0}.additional-exercises[open]>.exercise-bank{margin-top:25px}.library-heading .secondary{white-space:nowrap}
+.invoice-panel{border:1px solid var(--border,currentColor);border-radius:16px;padding:clamp(16px,3vw,26px);margin:0 0 20px;display:grid;gap:12px}
+.invoice-panel h2,.invoice-panel p{margin:0}.invoice-panel p{line-height:1.55}.invoice-heading,.invoice-actions,.invoice-history p{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.invoice-panel label,.invoice-panel details[open]{display:grid;gap:6px}.invoice-panel label{flex:1;min-width:0}.invoice-actions{align-items:flex-end}
+.invoice-panel select,.invoice-panel input{padding:10px 12px;border:1px solid currentColor;border-radius:8px;color:inherit;background:var(--card,Canvas);font:inherit;max-width:100%}
+.invoice-panel summary{cursor:pointer}.invoice-panel details label{margin:12px 0}.invoice-panel a{color:inherit}.invoice-panel .primary{display:inline-flex;align-items:center;text-decoration:none}
+.invoice-history{display:grid;gap:8px}.invoice-history button{justify-self:start}.invoice-history p{padding:8px 0;border-bottom:1px solid color-mix(in srgb,currentColor 15%,transparent)}
+@media(max-width:620px){.invoice-actions,.invoice-heading{display:grid;justify-content:stretch}.invoice-panel select{width:100%}}

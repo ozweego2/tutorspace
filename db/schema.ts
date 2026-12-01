@@ -22,3 +22,11 @@ export const preferences = sqliteTable('preferences', {owner:text('owner').prima
 export const library=sqliteTable('library',{id:text('id').notNull(),owner:text('owner').notNull(),courseKey:text('course_key').notNull(),courseTitle:text('course_title').notNull(),subject:text('subject').notNull(),level:text('level').notNull(),position:integer('position').notNull(),title:text('title').notNull(),description:text('description').notNull().default(''),lessonFile:text('lesson_file').notNull().default(''),homeworkFile:text('homework_file').notNull().default(''),answersFile:text('answers_file').notNull().default(''),boardLink:text('board_link').notNull().default(''),starter:integer('starter').notNull().default(0)},t=>[uniqueIndex('library_owner_id').on(t.owner,t.id)]);
 export const libraryFiles=sqliteTable('library_files',{id:text('id').primaryKey(),owner:text('owner').notNull(),name:text('name').notNull(),mime:text('mime').notNull(),size:integer('size').notNull(),created:text('created').notNull()});
 export const telegramLinks=sqliteTable('telegram_links',{studentId:text('student_id').primaryKey(),owner:text('owner').notNull(),invite:text('invite').notNull(),expires:text('expires').notNull(),chatId:text('chat_id'),pendingChat:text('pending_chat'),pendingName:text('pending_name')});
+export const botInvoices = sqliteTable('bot_invoices', {
+ id: text('id').primaryKey(), owner: text('owner').notNull(), studentId: text('student_id'), lessonId: text('lesson_id'),
+ chatId: text('chat_id').notNull(), amount: integer('amount').notNull(), title: text('title').notNull(),
+ status: text('status').notNull().default('open'), chargeId: text('charge_id'), created: text('created').notNull(),
+}, t => [uniqueIndex('bot_invoice_lesson').on(t.owner,t.lessonId), uniqueIndex('bot_invoice_charge').on(t.chargeId)]);
+export const botPolling = sqliteTable('bot_polling', {
+ id: text('id').primaryKey(), offset: integer('offset').notNull().default(0), lease: integer('lease').notNull().default(0),
+});
