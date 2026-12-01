@@ -22,6 +22,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: mkdir -p work
       - run: npm run test:demo
+      - run: node scripts/test-bot-payments.mjs
       - run: npm run build:demo
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4

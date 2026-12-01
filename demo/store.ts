@@ -1,3 +1,4 @@
+import {demoInvoices} from './invoices';
 import {seedDemo} from './seed';
 import {recurrenceStarts} from '../lib/lesson-planning';
 import type {Data,Row,Kind} from '../lib/tutor';
@@ -12,7 +13,8 @@ export function createDemoStore(storage:Storage){
  function issue(h:Row){h.status='assigned';h.delivery='';h.deliveryError='Учебное демо: внешняя отправка отключена';if(Date.parse(h.due)<Date.now())h.due=new Date(Date.now()+48*3600000).toISOString();}
  function content(data:Data,key:string,index:number){return (data.library||[]).filter(l=>l.courseKey===key).sort((a,b)=>a.position-b.position)[index];}
  function draft(data:Data,l:Row,source:Row){if(data.homework.some(h=>h.lessonId===l.id))return;data.homework.push({id:crypto.randomUUID(),studentId:l.studentId,lessonId:l.id,title:source.title,description:source.description||'',due:new Date(Math.max(Date.parse(l.end)+48*3600000,Date.now()+48*3600000)).toISOString(),status:'draft',review:'',link:'',created:new Date().toISOString(),libraryId:source.id,documentId:source.homeworkFile||null});}
- async function dispatch(path:string,method:string,body?:any):Promise<Response>{try{const url=new URL(path,'https://demo.invalid'),data=read();if(url.pathname==='/api/data'){
+ async function dispatch(path:string,method:string,body?:any):Promise<Response>{try{const url=new URL(path,'https://demo.invalid'),data=read();if(url.pathname==='/api/invoices')return await demoInvoices(data,method,body,storage.write);
+ if(url.pathname==='/api/data'){
   if(method==='GET')return Response.json({...data,telegramConfigured:false,telegramStudents:[]});
   const b=body||{};
   if(b.action==='preferences'){need(['forest','cobalt','plum'].includes(b.data?.accent),'Выберите акцент');data.preferences={...data.preferences,...b.data,rate:number(b.data.rate,0,100000000,'Укажите ставку')};storage.write(data);return Response.json({ok:true});}
