@@ -1,20 +1,21 @@
 import {isPreparedFile,materialUrl} from '../lib/prepared-documents';
-import {preparedLibrary} from '../lib/course-library';
+import {preparedLibrary,starterLibrary} from '../lib/course-library';
 import {demoInvoices} from './invoices';
 import {seedDemo} from './seed';
 import {recurrenceStarts} from '../lib/lesson-planning';
 import type {Data,Row,Kind} from '../lib/tutor';
 type Storage={fetchMaterial?:(url:string)=>Promise<Response>;removeFile?:(id:string)=>Promise<void>;chat?:(d:Data,b:Row)=>Promise<Row>;connected?:(d:Data)=>string[];read:()=>Data|null;write:(data:Data)=>void;putFile:(id:string,file:File)=>Promise<void>;getFile:(id:string)=>Promise<Blob|undefined>};
+const starterMaterials=new Map(starterLibrary().map(r=>[r.id,r]));
 const kinds=['students','lessons','homework','progress','payments'];
 const need=(ok:any,message:string)=>{if(!ok)throw Error(message)};
 const number=(v:any,min:number,max:number,message:string)=>{const n=Number(v);need(Number.isSafeInteger(n)&&n>=min&&n<=max,message);return n};
 const iso=(v:any)=>{need(Number.isFinite(Date.parse(v)),'Укажите корректную дату');return new Date(v).toISOString()};
 export function createDemoStore(storage:Storage){
- function read(){const saved=storage.read();if(saved){const present=new Set(saved.library?.map(r=>r.id));const draft=saved.homework.find(h=>h.id==='demo-draft'&&h.status==='draft'&&h.libraryId==='math-8-0');
+ function read(){const saved=storage.read();if(saved){const builtin=preparedLibrary();const present=new Set(saved.library?.map(r=>r.id));const draft=saved.homework.find(h=>h.id==='demo-draft'&&h.status==='draft'&&h.libraryId==='math-8-0');
    if(draft){const lesson=saved.lessons.find(l=>l.id===draft.lessonId),pupil=saved.students.find(p=>p.id===draft.studentId),prepared=preparedLibrary()[0];
      if(lesson&&pupil&&pupil.level==='8 класс'&&pupil.name==='Алексей'){Object.assign(draft,{title:prepared.title,description:prepared.description,libraryId:prepared.id,documentId:prepared.homeworkFile});Object.assign(lesson,{topic:prepared.title,planKey:'prepared-9',planIndex:0});Object.assign(pupil,{level:'9 класс',planKey:'prepared-9'});}
    }
-   saved.library=[...preparedLibrary().filter(r=>!present.has(r.id)),...(saved.library||[])];return saved;}const initial=seedDemo();storage.write(initial);return initial;}
+   saved.library=[...builtin.filter(r=>!present.has(r.id)),...(saved.library||[]).map(r=>{const fresh=starterMaterials.get(r.id);return r.starter&&fresh?{...r,lessonFile:r.lessonFile||fresh.lessonFile,homeworkFile:r.homeworkFile||fresh.homeworkFile}:r;})];return saved;}const initial=seedDemo();storage.write(initial);return initial;}
  function reset(){const data=seedDemo();storage.write(data);return data;}
  function issue(h:Row){h.status='assigned';h.delivery='';h.deliveryError='';if(Date.parse(h.due)<Date.now())h.due=new Date(Date.now()+48*3600000).toISOString();}
  function content(data:Data,key:string,index:number){return (data.library||[]).filter(l=>l.courseKey===key).sort((a,b)=>a.position-b.position)[index];}
@@ -51,12 +52,12 @@ export function createDemoStore(storage:Storage){
    if(old&&old.studentId!==v.studentId){need(!data.homework.some(h=>h.lessonId===id&&h.status!=='draft'),'У занятия уже есть выданная работа');v.planKey=null;v.planIndex=null;for(const h of data.homework.filter(h=>h.lessonId===id&&h.status==='draft'))Object.assign(h,{studentId:v.studentId,description:'',title:v.topic||'Практика',libraryId:null,documentId:null});}
    for(const l of batch)if(l.status!=='cancelled')need(!data.lessons.some(x=>x.id!==id&&x.status!=='cancelled'&&Date.parse(x.start)<Date.parse(l.end)&&Date.parse(x.end)>Date.parse(l.start)),'Занятие пересекается с другой записью');
    if(!old&&b.planning?.planKey){const key=b.planning.planKey;need((data.library||[]).some(r=>r.courseKey===key&&r.subject===v.subject),'Выберите курс по предмету ученика');let index=Math.max(-1,...data.lessons.filter(l=>l.studentId===v.studentId&&l.planKey===key&&l.status!=='cancelled').map(l=>Number(l.planIndex)))+1;for(const l of batch){l.planKey=key;l.planIndex=index++;const source=content(data,key,l.planIndex);l.topic=source?.title||'';if(source&&b.planning.prepareHomework){draft(data,l,source);prepared++;}}data.students.find(s=>s.id===v.studentId)!.planKey=key;}
-   if(v.status==='done'&&old?.status!=='done')for(const h of data.homework.filter(h=>h.lessonId===id&&h.status==='draft'&&!isPreparedFile(h.documentId)))issue(h);
+   if(!b.manualHomework&&v.status==='done'&&old?.status!=='done')for(const h of data.homework.filter(h=>h.lessonId===id&&h.status==='draft'&&!/^g(?:9|10|11)-[0-9]{2}$/.test(h.documentId||'')))issue(h);
   }
-  if(kind==='homework'){need(String(v.title||'').trim(),'Введите название');need(['draft','assigned','completed','reviewed'].includes(v.status),'Неизвестный статус');v.due=iso(v.due);need(Date.parse(v.due)>=Date.parse(v.created),'Срок должен быть позже создания');if(v.lessonId)need(data.lessons.some(l=>l.id===v.lessonId&&l.studentId===v.studentId),'Выберите занятие этого ученика');if(v.libraryId){const source=(data.library||[]).find(r=>r.id===v.libraryId);need(source,'Урок не найден');if(!old||old.status==='draft')v.documentId=source!.homeworkFile||null;}if(v.status==='assigned'&&old?.status!=='assigned')issue(v);}
+  if(kind==='homework'){need(String(v.title||'').trim(),'Введите название');need(['draft','assigned','completed','reviewed'].includes(v.status),'Неизвестный статус');v.due=iso(v.due);need(Date.parse(v.due)>=Date.parse(v.created),'Срок должен быть позже создания');if(v.lessonId)need(data.lessons.some(l=>l.id===v.lessonId&&l.studentId===v.studentId),'Выберите занятие этого ученика');if(!v.libraryId&&old?.status==='draft')v.documentId=null;if(v.libraryId){const source=(data.library||[]).find(r=>r.id===v.libraryId);need(source,'Урок не найден');if(!old||old.status==='draft')v.documentId=source!.homeworkFile||null;}if(v.status==='assigned'&&old?.status!=='assigned')issue(v);}
   if(kind==='payments'){v.amount=number(v.amount,1,100000000,'Оплата должна быть больше нуля');v.date=iso(v.date);}
   if(kind==='progress'){need(v.topic,'Введите тему');v.score=number(v.score,0,100,'Балл — от 0 до 100');v.date=iso(v.date);}
-  (data[kind] as Row[])=rows.filter(x=>x.id!==id).concat(batch);storage.write(data);const issued=kind==='homework'&&v.status==='assigned'&&old?.status!=='assigned'?[v]:kind==='lessons'&&v.status==='done'&&old?.status!=='done'?data.homework.filter(h=>h.lessonId===id&&h.status==='assigned'&&h.delivery!=='sent'&&!isPreparedFile(h.documentId)):[];let delivery;for(const h of issued)delivery=await deliver(data,h);return Response.json({ok:true,id,count:batch.length,preparedHomework:prepared,delivery});
+  (data[kind] as Row[])=rows.filter(x=>x.id!==id).concat(batch);storage.write(data);const issued=kind==='homework'&&v.status==='assigned'&&old?.status!=='assigned'?[v]:kind==='lessons'&&!b.manualHomework&&v.status==='done'&&old?.status!=='done'?data.homework.filter(h=>h.lessonId===id&&h.status==='assigned'&&h.delivery!=='sent'&&!/^g(?:9|10|11)-[0-9]{2}$/.test(h.documentId||'')):[];let delivery;for(const h of issued)delivery=await deliver(data,h);return Response.json({ok:true,id,count:batch.length,preparedHomework:prepared,delivery});
  }
  if(url.pathname==='/api/library'){
   if(method==='GET'){if(!url.searchParams.has('file'))return Response.json(data.library||[]);return fileResponse(url.searchParams.get('file')!);}
