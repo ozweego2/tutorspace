@@ -18,7 +18,7 @@ function validate(kind:Kind,d:Row,old:Row|null):Row{
  const created=old?.created||new Date().toISOString(),common={notes:text(d.notes)};
  if(kind==='students'){
   const name=String(d.name??'').trim();need(name.length>=2&&name.length<=120&&!/[\p{Cc}\p{Cf}]/u.test(name),'Имя должно содержать от 2 до 120 печатных символов');
-  const planKey=text(d.planKey??old?.planKey,80);need(!planKey||getStudyPlan(planKey),'Учебный план не найден');
+  const planKey=text(d.planKey??old?.planKey,80);need(!planKey||planKey===old?.planKey||/^prepared-(9|10|11)$/.test(planKey)||getStudyPlan(planKey),'Учебный план не найден');
   return {...common,name,planKey,subject:text(d.subject,120)||old?.subject||'Математика',phone:text(d.phone,60),level:text(d.level,120),goal:text(d.goal),rate:integer(d.rate??80000,0,100000000,'Укажите корректную часовую ставку'),archived:d.archived?1:0};
  }
  const studentId=text(d.studentId,60);need(studentId,'Выберите ученика');
@@ -47,6 +47,18 @@ export async function POST(req:Request){
  const user=await getChatGPTUser();if(!user)return json({error:'Требуется вход'},401);if(req.headers.get('origin')&&req.headers.get('origin')!==new URL(req.url).origin)return json({error:'Запрос отклонен'},403);
  try{
   const db=env.DB!,b=await req.json() as Row,owner=user.userId;
+  if(b.action==='purgeStudent'){
+    const id=text(b.id,80),args=[owner,id,owner,id],guard=' AND EXISTS(SELECT 1 FROM students WHERE owner=? AND id=? AND archived=1)';
+    const target=await db.prepare('SELECT archived FROM students WHERE owner=? AND id=?').bind(owner,id).first<Row>();
+    need(target?.archived,'Удалить можно только ученика из архива');
+    const files=await db.prepare('SELECT id FROM attachments WHERE owner=? AND homework_id IN(SELECT id FROM homework WHERE student_id=? AND owner=?)').bind(owner,id,owner).all<Row>();
+    const ops=[db.prepare('DELETE FROM attachments WHERE owner=? AND homework_id IN(SELECT id FROM homework WHERE student_id=? AND owner=?)'+guard).bind(owner,id,owner,owner,id)];
+    for(const table of ['bot_invoices','telegram_links','progress','payments','homework','lessons'])ops.push(db.prepare('DELETE FROM '+table+' WHERE owner=? AND student_id=?'+guard).bind(...args));
+    ops.push(db.prepare('DELETE FROM students WHERE owner=? AND id=? AND archived=1').bind(owner,id));
+    const result=await db.batch(ops);need(result.at(-1)?.meta.changes,'Карточка уже изменилась');
+    if(env.BUCKET)for(let i=0;i<files.results.length;i+=100)await env.BUCKET.delete(files.results.slice(i,i+100).map(f=>owner+'/'+f.id));
+    return json({ok:true});
+  }
   if(b.action==='reviewHomework'){
    const id=text(b.id,80),h=await db.prepare('SELECT * FROM homework WHERE id=? AND owner=?').bind(id,owner).first<Row>();need(h,'Работа не найдена');need(['assigned','completed','reviewed'].includes(h!.status),'Сначала выдайте домашку');const d=b.data||{},grade=integer(d.grade,2,5,'Оценка — от 2 до 5'),total=integer(d.total,1,1000,'Укажите количество заданий'),mistakes=integer(d.mistakes,0,total,'Ошибок не может быть больше заданий'),review=text(d.review)||'Работа проверена',now=new Date().toISOString(),score=Math.round(100*(total-mistakes)/total);
    await db.batch([db.prepare("UPDATE homework SET status='reviewed',grade=?,total=?,mistakes=?,review=?,reviewed=? WHERE id=? AND owner=?").bind(grade,total,mistakes,review,now,id,owner),db.prepare("INSERT INTO progress(id,owner,student_id,date,topic,type,score,notes,created) VALUES(?,?,?,?,?,'Тест',?,?,?) ON CONFLICT(id) DO UPDATE SET score=excluded.score,notes=excluded.notes,date=excluded.date").bind('review-'+id,owner,h!.student_id,now,h!.title,score,'Оценка '+grade+' · ошибок '+mistakes+' из '+total+'. '+review,now)]);return json({ok:true});
@@ -95,9 +107,9 @@ export async function POST(req:Request){
   }else{const cols=['id','owner',...mappings[kind],'created'];statements.push(...rows.map(row=>db.prepare(`INSERT INTO ${table}(${cols.map(sqlName).join(',')}) VALUES(${cols.map(()=>'?').join(',')})`).bind(...cols.map(c=>c==='owner'?owner:row[c]??null))));}
   if(preparedHomework.length){const cols=['id','owner',...mappings.homework,'created'];statements.push(...preparedHomework.map(row=>db.prepare(`INSERT INTO homework(${cols.map(sqlName).join(',')}) VALUES(${cols.map(()=>'?').join(',')})`).bind(...cols.map(c=>row[c]??null))));}
   if(planning?.planKey)statements.push(db.prepare('UPDATE students SET plan_key=? WHERE id=? AND owner=?').bind(planning.planKey,d.studentId,owner));
-  if(kind==='lessons'&&old?.status!=='done'&&d.status==='done')statements.push(db.prepare("UPDATE homework SET status='assigned',due=CASE WHEN due<? THEN ? ELSE due END WHERE lesson_id=? AND owner=? AND status='draft'").bind(new Date().toISOString(),new Date(Date.now()+48*3600000).toISOString(),id,owner));
+  if(kind==='lessons'&&old?.status!=='done'&&d.status==='done')statements.push(db.prepare("UPDATE homework SET status='assigned',due=CASE WHEN due<? THEN ? ELSE due END WHERE lesson_id=? AND owner=? AND status='draft' AND COALESCE(document_id,'') NOT GLOB 'g[0-9]*-[0-9][0-9]'").bind(new Date().toISOString(),new Date(Date.now()+48*3600000).toISOString(),id,owner));
   await db.batch(statements);let delivery:any=null;
-  if(kind==='lessons'&&old?.status!=='done'&&d.status==='done'){const issued=await db.prepare("SELECT id FROM homework WHERE lesson_id=? AND owner=? AND status='assigned'").bind(id,owner).all<Row>();for(const h of issued.results)delivery=await deliverHomework(db,env.BUCKET,(env as any).TELEGRAM_BOT_TOKEN,owner,h.id);}
+  if(kind==='lessons'&&old?.status!=='done'&&d.status==='done'){const issued=await db.prepare("SELECT id FROM homework WHERE lesson_id=? AND owner=? AND status='assigned' AND COALESCE(document_id,'') NOT GLOB 'g[0-9]*-[0-9][0-9]'").bind(id,owner).all<Row>();for(const h of issued.results)delivery=await deliverHomework(db,env.BUCKET,(env as any).TELEGRAM_BOT_TOKEN,owner,h.id);}
   if(kind==='homework'&&d.status==='assigned'&&old?.status!=='assigned')delivery=await deliverHomework(db,env.BUCKET,(env as any).TELEGRAM_BOT_TOKEN,owner,id);
   return json({ok:true,id,count:rows.length,preparedHomework:preparedHomework.length,delivery});
 
