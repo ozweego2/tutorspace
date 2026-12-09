@@ -21,7 +21,7 @@ const msg=(chat,text)=>({update_id:50,message:{chat:{id:chat,type:'private'},fro
 const ref='a'.repeat(32);
 await processUpdate(db,settings,msg(77,'/start ts_'+ref+'_80000'));
 const invoice=outgoing.at(-1).body;
-const click=(user)=>({callback_query:{id:'query',from:{id:user},message:{chat:{id:user,type:'private'},message_id:99,text:invoice.text},data:invoice.reply_markup.inline_keyboard[0][0].callback_data}});
+const click=(user)=>({callback_query:{id:'query',from:{id:user},message:{chat:{id:user,type:'private'},message_id:99,caption:invoice.caption},data:invoice.reply_markup.inline_keyboard[0][0].callback_data}});
 await processUpdate(db,settings,click(55));assert.equal(sql.prepare('SELECT status FROM bot_invoices').get().status,'open');
 await processUpdate(db,settings,click(77));
 assert.equal(sql.prepare('SELECT status FROM bot_invoices').get().status,'paid');

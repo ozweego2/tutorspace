@@ -11,3 +11,29 @@ const form=new FormData();form.set('file',new File(['QA fixture'],'fixture.docx'
 await call({kind:'students',action:'save',id:s.id,data:{...saved.students.find(x=>x.id===s.id),archived:1}});assert.equal(saved.students.find(x=>x.id===s.id).archived,1);assert.ok(saved.lessons.some(x=>x.id===l.id));
 let otherData=null;const other=mod.exports.createDemoStore({read:()=>otherData,write:d=>otherData=d,putFile:async()=>{},getFile:async()=>undefined});assert.equal((await(await other.dispatch('/api/data','GET')).json()).students.some(x=>x.id===s.id),false);store.reset();assert.equal(saved.students.length,3);
 console.log('Demo: seed, isolated browser stores, create student, idempotency, scheduling/collision, linked homework, conduct, grading, file upload/download, archive, reset passed.');
+const callDemo=(path,body)=>store.dispatch(path,'POST',body);
+assert.equal((await callDemo('/api/invoices',{action:'complete',lessonId:'demo-past-alex'})).status,200);
+assert.equal((await (await store.dispatch('/api/invoices','GET')).json()).invoices[0].status,'paid');
+assert.equal((await call({action:'purgeStudent',id:'demo-alex'})).status,400);
+const alex=saved.students.find(p=>p.id==='demo-alex');
+assert.equal((await call({kind:'students',action:'save',id:alex.id,data:{...alex,archived:1}})).status,200);
+assert.equal((await call({action:'purgeStudent',id:alex.id})).status,200);
+assert.ok(!saved.students.some(p=>p.id===alex.id));
+assert.ok(!saved.lessons.some(p=>p.studentId===alex.id));
+assert.ok(!saved.homework.some(p=>p.studentId===alex.id));
+assert.equal(saved.invoices.length,0);
+
+let records=null,deliveries=0;
+const chat=mod.exports.createDemoStore({read:()=>records&&structuredClone(records),write:d=>records=structuredClone(d),putFile:async()=>{},getFile:async()=>undefined,
+ chat:async(data,body)=>{deliveries++;assert.equal(data.homework.find(h=>h.id===body.id).documentId,'g9-01');return {sent:true};}});
+const initialChat=await (await chat.dispatch('/api/data','GET')).json();
+const preparedLesson=initialChat.lessons.find(l=>l.id==='demo-next');
+const draft=initialChat.homework.find(h=>h.id==='demo-draft');
+const update=(kind,row)=>chat.dispatch('/api/data','POST',{kind,action:'save',id:row.id,data:row});
+assert.equal((await update('lessons',{...preparedLesson,status:'done'})).status,200);
+assert.equal(records.homework.find(h=>h.id===draft.id).status,'draft');
+assert.equal(deliveries,0);
+assert.equal((await (await update('homework',{...draft,status:'assigned'})).json()).delivery.sent,true);
+assert.equal((await (await chat.dispatch('/api/telegram','POST',{action:'send',id:draft.id})).json()).sent,true);
+assert.equal(deliveries,1);
+console.log('Defense: one-click payment, archived student purge, and prepared Word delivery without duplicates passed.');

@@ -16,10 +16,14 @@ export async function demoInvoices(data:DemoData,method:string,body:Row,save:(d:
  const invoices=data.invoices??=[];
  if(method==='GET')return Response.json({invoices,bot,demo:true});
  if(method!=='POST')throw Error('Метод недоступен');
- if(body?.action==='issue'){
+ if(body?.action==='issue'||body?.action==='complete'){
    const lesson=data.lessons.find(l=>l.id===body.lessonId && l.status==='done');
    if(!lesson || !Number.isSafeInteger(lesson.price) || lesson.price<=0)throw Error('Выберите проведённый урок с указанной стоимостью.');
-   if(!invoices.some(i=>i.lessonId===lesson.id)){
+   if(body.action==='complete'){
+     const existing=invoices.find(i=>i.lessonId===lesson.id);
+     if(existing)existing.status='paid';
+     else invoices.unshift({lessonId:lesson.id,amount:lesson.price,status:'paid'});
+   }else if(!invoices.some(i=>i.lessonId===lesson.id)){
      const reference=crypto.randomUUID().replaceAll('-','');
      invoices.unshift({lessonId:lesson.id,reference,amount:lesson.price,status:'open',url:'https://t.me/'+bot+'?start=ts_'+reference+'_'+lesson.price});
    }
