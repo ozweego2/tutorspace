@@ -66,3 +66,4 @@ body .app-shell,.app-shell .main-shell{overflow:visible}
 @media(max-width:550px){.course-library .course-lesson>summary{grid-template-columns:30px minmax(0,1fr) max-content;gap:7px}.course-library .course-lesson>summary .material-label{width:88px;font-size:10px}.lesson-flow-title h3{max-width:100%}}
 @media(prefers-reduced-motion:no-preference){.lesson-success-check{animation:lesson-complete 380ms cubic-bezier(.2,.8,.24,1.15) both}@keyframes lesson-complete{from{transform:scale(.55);opacity:.2}to{transform:scale(1);opacity:1}}}
 .app-shell .dialog::backdrop{background:rgba(12,21,17,.28);backdrop-filter:none}
+.app-shell .dialog.drawer:has(.lesson-success){margin:auto;height:auto;max-height:calc(100dvh - 26px);border-radius:18px;width:min(560px,calc(100vw - 24px))}
