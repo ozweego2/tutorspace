@@ -30,3 +30,9 @@ export const botInvoices = sqliteTable('bot_invoices', {
 export const botPolling = sqliteTable('bot_polling', {
  id: text('id').primaryKey(), offset: integer('offset').notNull().default(0), lease: integer('lease').notNull().default(0),
 });
+export const demoChats = sqliteTable('demo_chats',{
+ id:text('id').primaryKey(), chat:text('chat').notNull(), name:text('name').notNull(), confirmed:integer('confirmed').notNull().default(0), lastSend:integer('last_send').notNull().default(0), created:integer('created').notNull(),
+});
+export const demoDispatches = sqliteTable('demo_dispatches',{
+ id:text('id').primaryKey(), status:text('status').notNull(), created:integer('created').notNull(),
+});

@@ -1,3 +1,4 @@
+import {acceptDemoChat} from './demo-homework';
 import {telegram} from './telegram';
 import type {Row} from './tutor';
 
@@ -37,9 +38,9 @@ export async function sendLessonInvoice(db:D1Database, settings:Settings, owner:
 
 async function issue(settings:Settings, row:Row) {
  if(row.id.startsWith('sim-')){
-   await telegram(settings.token,'sendMessage',{chat_id:row.chat_id,
-     text:'Учебный счёт · '+row.title+'\nК оплате: '+(row.amount/100)+' ₽\nЭто симуляция. Банковская карта не требуется, деньги не списываются.',
-     reply_markup:{inline_keyboard:[[{text:'Подтвердить учебную оплату',callback_data:'pay:'+row.id}]]}});
+   const invoiceText='Учебный счёт · '+row.title+'\nК оплате: '+(row.amount/100)+' ₽\nЭто симуляция. Банковская карта не требуется, деньги не списываются.';
+   const options={chat_id:row.chat_id,reply_markup:{inline_keyboard:[[{text:'Подтвердить учебную оплату',callback_data:'pay:'+row.id}]]}};
+   try{await telegram(settings.token,'sendPhoto',{...options,photo:'https://ozweego2.github.io/tutorspace/bot-art/payment.png',caption:invoiceText});}catch(e){if(!(e instanceof Error && e.name==='tg-400'))throw e;await telegram(settings.token,'sendMessage',{...options,text:invoiceText});}
    return;
  }
  if(!testProvider(settings.provider))throw Error('Для этого счёта требуется тестовый платёжный провайдер.');
@@ -60,7 +61,7 @@ export async function processUpdate(db:D1Database, settings:Settings, update:Row
      AND t.owner=bot_invoices.owner AND t.chat_id=bot_invoices.chat_id))`).bind('simulated-'+id,id,chat).run();
    await telegram(settings.token,'answerCallbackQuery',{callback_query_id:click.id,text:changed.meta.changes?'Учебная оплата подтверждена':'Счёт уже закрыт или недоступен'});
    if(changed.meta.changes) {
-     await telegram(settings.token,'editMessageText',{chat_id:chat,message_id:click.message.message_id,text:click.message.text+'\n\n✓ Учебная оплата подтверждена.'});
+     await telegram(settings.token,click.message.caption?'editMessageCaption':'editMessageText',{chat_id:chat,message_id:click.message.message_id,[click.message.caption?'caption':'text']:(click.message.caption||click.message.text)+'\n\n✓ Учебная оплата подтверждена.'});
      const row=await db.prepare('SELECT * FROM bot_invoices WHERE id=?').bind(id).first<Row>();
      if(row)await sendReceipt(settings,row);
    }
@@ -83,7 +84,9 @@ export async function processUpdate(db:D1Database, settings:Settings, update:Row
    return;
  }
  if (!msg || !privateChat(msg)) return;
+ if(await acceptDemoChat(db,settings.token,msg))return;
  const chat=String(msg.chat.id), command=String(msg.text||'').trim();
+ const art=(card:string,caption:string)=>telegram(settings.token,'sendPhoto',{chat_id:chat,photo:'https://ozweego2.github.io/tutorspace/bot-art/'+card+'.png',caption}).catch(()=>reply(caption));
  const reply=(text:string)=>telegram(settings.token,'sendMessage',{chat_id:chat,text});
  const code=/^\/start ([a-f0-9]{32})$/.exec(command)?.[1];
  const demo=/^\/start ts_([a-f0-9]{32})_(\d{1,9})$/.exec(command);
@@ -103,13 +106,13 @@ export async function processUpdate(db:D1Database, settings:Settings, update:Row
    await db.prepare("INSERT OR IGNORE INTO bot_invoices(id,owner,chat_id,amount,title,created) VALUES(?,'demo',?,80000,'Пробное очное занятие',?)").bind(id,chat,now()).run();
    await issue(settings,{id,chat_id:chat,amount:80000,title:'Пробное очное занятие'});
  } else if(command==='/homework'){
-   await reply('Пример домашнего задания по алгебре, 8 класс.\n1. Раскройте скобки в выражении 3(2x − 5).\n2. Решите уравнение 4x − 7 = 13.\n\nЛичную домашку репетитор отправляет после занятия.');
+   await art('homework','Пример домашнего задания по алгебре, 8 класс.\n1. Раскройте скобки в выражении 3(2x − 5).\n2. Решите уравнение 4x − 7 = 13.\n\nЛичную домашку репетитор отправляет после занятия.');
  } else if(command==='/status'){
    const paid=await db.prepare("SELECT * FROM bot_invoices WHERE chat_id=? AND status='paid' ORDER BY created DESC LIMIT 1").bind(chat).first<Row>();
    await reply(paid?'Последний подтверждённый тестовый платёж: '+(paid.amount/100)+' ₽.':'Подтверждённых тестовых платежей пока нет.');
    if(paid)await sendReceipt(settings,paid);
  } else if(command.startsWith('/')){
-   await reply('TutorSpace · кабинет ученика\n/homework — пример домашнего задания\n/pay — тестовый счёт на 800 ₽\n/status — последняя тестовая оплата\n\nДля личной домашки откройте приглашение от репетитора.');
+   await art('welcome','TutorSpace · кабинет ученика\n/homework — пример домашнего задания\n/pay — тестовый счёт на 800 ₽\n/status — последняя тестовая оплата\n\nДля личной домашки откройте приглашение от репетитора.');
  }
 }
 

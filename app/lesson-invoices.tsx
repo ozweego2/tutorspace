@@ -1,4 +1,5 @@
 'use client';
+import {CheckCircle2} from 'lucide-react';
 import {useEffect,useState} from 'react';
 import type {Data,Row} from '../lib/tutor';
 import {dateLabel,money} from '../lib/tutor';
@@ -33,10 +34,11 @@ export default function LessonInvoices({data}:{data:Data}){
    const focus=()=>{void reload().catch(()=>{});};window.addEventListener('focus',focus);
    return()=>window.removeEventListener('focus',focus);
  },[]);
- async function action(kind:'issue'|'redeem'|'refresh'){
+ async function action(kind:'issue'|'redeem'|'refresh'|'complete'){
    setBusy(true);setError('');setMessage('');
    try{
      if(kind==='issue'){await request({action:kind,lessonId:current?.id});setMessage(info.demo?'Ссылка готова. Откройте счёт в Telegram.':'Счёт отправлен ученику в Telegram.');}
+     if(kind==='complete'){await request({action:kind,lessonId:current?.id});setMessage('Учебный платёж завершён.');}
      if(kind==='redeem'){await request({action:kind,receipt:code.trim()});setCode('');setMessage('Учебная оплата подтверждена.');}
      await reload();
    }catch(e){setError(e instanceof Error?e.message:'Попробуйте ещё раз');}finally{setBusy(false);}
@@ -47,8 +49,8 @@ export default function LessonInvoices({data}:{data:Data}){
  <div className="invoice-actions"><label>Проведённое занятие<select disabled={!current||busy} value={current?.id||''} onChange={e=>{select(e.target.value);setMessage('');setError('');}}>
  {!current&&<option value="">Пока нет проведённых занятий</option>}
  {lessons.map(l=><option key={l.id} value={l.id}>{who(l.studentId)} · {dateLabel(l.start)} · {money(l.price)}</option>)}</select></label>
- {invoice?.url&&invoice.status!=='paid'?<a className="primary" href={invoice.url} target="_blank" rel="noreferrer">Открыть счёт в Telegram</a>:
- <button className="primary" disabled={!current||busy||invoice?.status==='paid'} onClick={()=>action('issue')}>{invoice?.status==='paid'?'Учебная оплата подтверждена':invoice?'Отправить счёт повторно':'Выставить счёт'}</button>}</div>
+ {invoice?.status==='paid'?<span className="invoice-complete"><CheckCircle2 size={18}/>Платёж завершён</span>:info.demo?<><button className="primary" disabled={!current||busy} onClick={()=>action('complete')}>Завершить учебную оплату</button>{invoice?.url&&<a className="secondary" href={invoice.url} target="_blank" rel="noreferrer">Счёт в Telegram</a>}{!invoice&&<button className="secondary" disabled={!current||busy} onClick={()=>action('issue')}>Выставить счёт в Telegram</button>}</>:invoice?.url?<a className="primary" href={invoice.url} target="_blank" rel="noreferrer">Открыть счёт в Telegram</a>:
+ <button className="primary" disabled={!current||busy} onClick={()=>action('issue')}>{invoice?.status==='paid'?'Учебная оплата подтверждена':invoice?'Отправить счёт повторно':'Выставить счёт'}</button>}</div>
  {info.demo&&<details><summary>Ввести квитанцию из Telegram</summary><label>Код из сообщения бота<input value={code} onChange={e=>setCode(e.target.value)} placeholder="v1.…"/></label><button className="secondary" disabled={!code||busy} onClick={()=>action('redeem')}>Проверить квитанцию</button></details>}
  {info.invoices.length>0&&<div className="invoice-history"><button className="secondary" disabled={busy} onClick={()=>action('refresh')}>Обновить статус</button>
  {info.invoices.map((i:Row)=>{const l=data.lessons.find(l=>l.id===i.lessonId);return <p key={i.lessonId}><strong>{l?who(l.studentId):'Занятие'} · {money(i.amount)}</strong><span>{i.status==='paid'?'✓ Подтверждено':'Ожидает подтверждения'}</span></p>})}</div>}

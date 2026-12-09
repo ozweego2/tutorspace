@@ -23,3 +23,16 @@ html[data-mode=dark] .app-shell{--attention:#ffc878;--attention-soft:#382c1d;--a
 .invoice-panel summary{cursor:pointer}.invoice-panel details label{margin:12px 0}.invoice-panel a{color:inherit}.invoice-panel .primary{display:inline-flex;align-items:center;text-decoration:none}
 .invoice-history{display:grid;gap:8px}.invoice-history button{justify-self:start}.invoice-history p{padding:8px 0;border-bottom:1px solid color-mix(in srgb,currentColor 15%,transparent)}
 @media(max-width:620px){.invoice-actions,.invoice-heading{display:grid;justify-content:stretch}.invoice-panel select{width:100%}}
+body .app-shell,.app-shell .main-shell{overflow:visible}
+.app-shell .topbar{position:sticky;top:0;z-index:50;background:var(--bg);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(16px) saturate(135%)}
+.table-filters select,.library-controls select,.filter-row select{border-radius:14px;border:1px solid var(--line);padding:10px 28px 10px 12px;background-color:var(--input-bg);color:var(--ink);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--surface) 30%,transparent);cursor:pointer}
+.table-filters select:hover,.library-controls select:hover,.filter-row select:hover{border-color:var(--accent-border)}
+.student-table-panel .segmented button{display:inline-flex;align-items:center;gap:6px}
+.related-work>div:not(.section-title){padding:8px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.related-work>div>.detail-list{flex:1;min-width:180px}
+.invoice-panel .invoice-complete{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;background:var(--accent-soft);color:var(--accent-ink);font-weight:750}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+ .topbar .icon-button svg,.topbar .breadcrumb a,.homework-card h3,.person-button strong{transition:transform 160ms cubic-bezier(.2,.7,.25,1)}
+ .topbar .icon-button:hover svg,.topbar .breadcrumb a:hover,.homework-card:hover h3,.person-button:hover strong{transform:translateY(-2px)}
+ .topbar .icon-button:active svg{transform:scale(.92)}
+}
