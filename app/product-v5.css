@@ -36,3 +36,33 @@ body .app-shell,.app-shell .main-shell{overflow:visible}
  .topbar .icon-button:hover svg,.topbar .breadcrumb a:hover,.homework-card:hover h3,.person-button:hover strong{transform:translateY(-2px)}
  .topbar .icon-button:active svg{transform:scale(.92)}
 }
+.overview-date{font-size:clamp(15px,2.1vw,21px);line-height:1.35;letter-spacing:.015em;text-transform:none;color:var(--ink);font-weight:780}
+.lesson-countdown,.next-lesson-when .lesson-countdown{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;line-height:1.2;padding:7px 10px;border-radius:999px;font-weight:780;font-size:13px;border:1px solid transparent}
+.lesson-countdown.soon,.next-lesson-when .lesson-countdown.soon{color:var(--attention);background:var(--attention-soft);border-color:var(--attention-border)}
+.lesson-countdown.today,.next-lesson-when .lesson-countdown.today{color:var(--accent-ink);background:var(--accent-soft);border-color:var(--accent-border)}
+.lesson-countdown.later,.next-lesson-when .lesson-countdown.later{color:#2c5384;background:#e7f0ff;border-color:#b8cdea}
+[data-mode=dark] .lesson-countdown.later,[data-mode=dark] .next-lesson-when .lesson-countdown.later{color:#bfd8ff;background:#263a54;border-color:#536b8e}
+.next-lesson-when{gap:4px}.next-lesson-person{flex-wrap:wrap}
+.lesson-flow{display:grid;gap:17px}
+.lesson-flow-title{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.lesson-flow-title h3{margin:4px 0 0;font-size:clamp(19px,4vw,27px);line-height:1.15}
+.lesson-flow p,.review-material p{margin:0;color:var(--muted);line-height:1.5}
+.lesson-flow-meta,.lesson-flow-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lesson-flow-meta span{display:inline-flex;align-items:center;gap:7px;background:var(--muted-surface);border-radius:8px;padding:6px 9px;font-size:13px}
+.lesson-flow-block,.review-material,.homework-template{display:grid;gap:9px;padding:14px;border:1px solid var(--line);border-radius:13px;background:var(--surface)}
+.lesson-flow-block h3,.review-material h3{display:flex;align-items:center;gap:8px;margin:0;font-size:16px}
+.lesson-flow .lesson-conduct{justify-self:start}
+.lesson-flow .lesson-issued{padding:10px 0;border-top:1px solid var(--line);display:grid;gap:8px}
+.lesson-success{padding:22px 10px;display:grid;justify-items:center;gap:12px;background:var(--accent-soft);border:1px solid var(--accent-border);border-radius:16px;text-align:center;color:var(--accent-ink)}
+.lesson-success h3{margin:0;font-size:23px}
+.lesson-success .lesson-flow-actions{justify-content:center}
+.lesson-success-check{display:grid;place-items:center;width:61px;height:61px;border-radius:50%;background:var(--accent);color:var(--surface)}
+.course-library .course-lesson>summary{display:grid;grid-template-columns:42px minmax(0,1fr) max-content;gap:11px;align-items:center}
+.course-library .course-lesson>summary .material-label{justify-self:end;text-align:center;width:124px;margin:0}
+.progress-panel table tbody tr:hover{background:var(--hover-wash);color:var(--ink)}
+.progress-panel table tbody td{background:transparent;color:inherit}
+.progress-panel .progress-result-link{color:var(--accent-ink);text-align:left;text-decoration:underline;text-underline-offset:3px}
+.progress-to-review:empty{display:none}.progress-to-review:not(:empty){border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:0 10px}
+@media(max-width:550px){.course-library .course-lesson>summary{grid-template-columns:30px minmax(0,1fr) max-content;gap:7px}.course-library .course-lesson>summary .material-label{width:88px;font-size:10px}.lesson-flow-title h3{max-width:100%}}
+@media(prefers-reduced-motion:no-preference){.lesson-success-check{animation:lesson-complete 380ms cubic-bezier(.2,.8,.24,1.15) both}@keyframes lesson-complete{from{transform:scale(.55);opacity:.2}to{transform:scale(1);opacity:1}}}
+.app-shell .dialog::backdrop{background:rgba(12,21,17,.28);backdrop-filter:none}

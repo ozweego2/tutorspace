@@ -1,5 +1,5 @@
 export const materialOrigin='https://ozweego2.github.io/tutorspace';
-export const isPreparedFile=(id:unknown):id is string=>typeof id==='string' && /^g(?:9|10|11)-(?:0[1-9]|1[0-2])$/.test(id);
+export const isPreparedFile=(id:unknown):id is string=>typeof id==='string' && /^(?:lesson-)?(?:g(?:9|10|11)-(?:0[1-9]|1[0-2])|math-(?:7|8|9|senior)-[0-9])$/.test(id);
 export function materialUrl(id:string){
  if(!isPreparedFile(id))throw Error('Неизвестный материал');
  return materialOrigin+'/math-homework/'+id+'.docx';

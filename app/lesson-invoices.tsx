@@ -16,6 +16,7 @@ export default function LessonInvoices({data}:{data:Data}){
  const [message,setMessage]=useState(''),[error,setError]=useState(''),[code,setCode]=useState('');
  const lessons=data.lessons.filter(l=>l.status==='done'&&l.price>0).sort((a,b)=>b.start.localeCompare(a.start));
  const current=lessons.find(l=>l.id===selected)||lessons[0];
+ useEffect(()=>{select(new URLSearchParams(location.search).get('lesson')||'');},[]);
  const invoice=info.invoices.find((i:Row)=>i.lessonId===current?.id);
  const who=(id:string)=>data.students.find(s=>s.id===id)?.name||'Ученик';
  async function reload(){setInfo(await request());}
